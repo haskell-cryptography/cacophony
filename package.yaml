@@ -33,11 +33,11 @@ library:
   source-dirs: src
   dependencies:
     - bytestring
-    - crypton
+    - crypton >= 1.1 && < 2
     - exceptions
     - free
     - lens
-    - memory
+    - ram
     - monad-coroutine
     - mtl
     - safe-exceptions

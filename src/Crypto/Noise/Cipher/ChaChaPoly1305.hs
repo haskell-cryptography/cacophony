@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP          #-}
 {-# LANGUAGE TypeFamilies #-}
 ---------------------------------------------------
 -- |
@@ -10,7 +11,7 @@ module Crypto.Noise.Cipher.ChaChaPoly1305
     ChaChaPoly1305
   ) where
 
-import           Crypto.Error    (throwCryptoError)
+import           Crypto.Error    (CryptoFailable, throwCryptoError)
 import qualified Crypto.Cipher.ChaChaPoly1305 as CCP
 import qualified Crypto.MAC.Poly1305          as P
 import           Data.ByteArray  (ScrubbedBytes, Bytes, convert, take, drop,
@@ -49,7 +50,7 @@ encrypt :: SymmetricKey ChaChaPoly1305
 encrypt (SKCCP1305 k) (NCCP1305 n) ad plaintext =
   CTCCP1305 (out, P.Auth (convert authTag))
   where
-    initState       = throwCryptoError $ CCP.initialize k n
+    initState       = throwCryptoError $ initialize k n
     afterAAD        = CCP.finalizeAAD (CCP.appendAAD ad initState)
     (out, afterEnc) = CCP.encrypt plaintext afterAAD
     authTag         = CCP.finalize afterEnc
@@ -64,10 +65,19 @@ decrypt (SKCCP1305 k) (NCCP1305 n) ad (CTCCP1305 (ct, auth)) =
     then return out
     else Nothing
   where
-    initState       = throwCryptoError $ CCP.initialize k n
+    initState       = throwCryptoError $ initialize k n
     afterAAD        = CCP.finalizeAAD (CCP.appendAAD ad initState)
     (out, afterDec) = CCP.decrypt ct afterAAD
     calcAuthTag     = CCP.finalize afterDec
+
+initialize :: ScrubbedBytes
+           -> CCP.Nonce
+           -> CryptoFailable CCP.State
+#if MIN_VERSION_crypton(2,1,0)
+initialize k n = (`CCP.initialize` n) <$> CCP.key k
+#else
+initialize = CCP.initialize
+#endif
 
 zeroNonce :: Nonce ChaChaPoly1305
 zeroNonce = NCCP1305 . throwCryptoError $ CCP.nonce8 constant iv

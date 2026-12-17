@@ -33,7 +33,7 @@ library:
   source-dirs: src
   dependencies:
     - bytestring
-    - crypton >= 1.1 && < 2
+    - crypton >= 1.1 && < 2.4
     - exceptions
     - free
     - lens
